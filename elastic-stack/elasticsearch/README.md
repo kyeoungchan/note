@@ -82,6 +82,53 @@ ES도 **NoSQL**의 일종으로 분류할 수 있고, **분산처리를 통해 �
 
 <br>
 
+## ⭐️ Elasticsearch 커맨드 설정 관련
+
+> [!NOTE]
+> Elasticsearch 최신 버전에서는 `curl` 커맨드 사용시 다음과 같이 입력해야 한다.  
+> `curl -k -u elastic https://localhost:9200 -H 'Content-Type: application/json`  
+> 그리고 elasticsearch의 패스워드를 직접 복붙까지 해야한다.  
+> 
+> 하지만 아래의 커맨드를 따라서 입력하면 편하게 커맨드를 사용할 수 있다.
+
+```shell
+$ vi ~/.netrc
+```
+```text
+# .netrc 파일에 입력
+machine localhost login elastic password 실제비밀번호
+```
+```shell
+# 본인만 읽을 수 있게 권한 설정
+$ chmod 600 ~/.netrc
+
+# 별칭(alias)을 등록하면 반복되는 옵션도 줄일 수 있습니다.
+$ echo "alias es='curl -k -n -H \"Content-Type: application/json\"'" >> ~/.bashrc
+$ source ~/.bashrc
+
+# 시험
+$ es https://localhost:9200
+{
+  "name" : "elastic",
+  "cluster_name" : "elasticsearch",
+  "cluster_uuid" : "WAinPzryTcWPOSlJ3oHMdg",
+  "version" : {
+    "number" : "9.1.5",
+    "build_flavor" : "default",
+    "build_type" : "tar",
+    "build_hash" : "90ee222e7e0136dd8ddbb34015538f3a00c129b7",
+    "build_date" : "2025-10-02T22:07:12.966975992Z",
+    "build_snapshot" : false,
+    "lucene_version" : "10.2.2",
+    "minimum_wire_compatibility_version" : "8.19.0",
+    "minimum_index_compatibility_version" : "8.0.0"
+  },
+  "tagline" : "You Know, for Search"
+}
+```
+
+
 **출처**  
 - [[Elastic Search] 기본 개념과 특징(장단점)](https://jaemunbro.medium.com/elastic-search-%EA%B8%B0%EC%B4%88-%EC%8A%A4%ED%84%B0%EB%94%94-ff01870094f0)
 - [Elasticsearch 역색인이란? Inverted Index](https://sudo-minz.tistory.com/237)
+- [ELK 스택 (ElasticSearch, Logstash, Kibana) 으로 데이터 분석](https://biz.inflearn.com/course/elk-%EC%8A%A4%ED%83%9D-%EB%8D%B0%EC%9D%B4%ED%84%B0-%EB%B6%84%EC%84%9D/dashboard?cid=37069)

@@ -1,4 +1,8 @@
 # 💻 리눅스 환경 엘라스틱서치 설치
+
+- [✅ wget을 이용한 설치](#-wget을-이용한-설치)
+- [✅ 리눅스 패키지 매니저를 이용한 설치](#-리눅스-패키지-매니저를-이용한-설치)
+
 ## ✅ wget을 이용한 설치
 ```shell
 es@es-vm:~$ wget https://artifacts.elastic.co/downloads/elasticsearch/elasticsearch-9.1.5-linux-aarch64.tar.gz
@@ -14,6 +18,15 @@ es@es-vm:~$ tar -xzvf elasticsearch-9.1.5-linux-aarch64.tar.gz
 
 ```shell
 es@es-vm:~/elasticsearch-9.1.5$ ./bin/elasticsearch 
+
+# 데몬으로 실행하기. pid라는 파일을 생성하고, elasticsearch의 pid를 해당 파일에 저장한다.
+es@es-vm:~/elasticsearch-9.1.5$ ./bin/elasticsearch -d -p pid
+
+# 데몬으로 띄웠을 때 종료 방법
+# pid 파일에 적힌 프로세스 종료
+es@es-vm:~/elasticsearch-9.1.5$ pkill -F pid
+# 또는
+es@es-vm:~/elasticsearch-9.1.5$ kill $(cat pid)
 ```
 
 ## ✅ 리눅스 패키지 매니저를 이용한 설치
@@ -64,6 +77,10 @@ es@es-vm:~$ sudo /bin/systemctl stop elasticsearch.service
 <br>
 
 # 💻 리눅스 환경 키바나 설치
+- [✅ wget을 이용한 설치](#-wget을-이용한-설치-1)
+- [✅ 리눅스 패키지 매니저를 이용한 설치](#-리눅스-패키지-매니저를-이용한-설치-1)
+- [✅ 우분투 데스크톱 없이 키바나 접속(웹브라우저 사용)](#-우분투-데스크톱-없이-키바나-접속웹브라우저-사용)
+
 ## ✅ wget을 이용한 설치
 ```shell
 es@es-vm:~$ wget https://artifacts.elastic.co/downloads/kibana/kibana-9.1.5-linux-aarch64.tar.gz

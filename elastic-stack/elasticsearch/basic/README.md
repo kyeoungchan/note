@@ -1,8 +1,213 @@
 # 💻 엘라스틱서치 기본
 > Mac 환경과 Elasticsearch 9.1.2 버전으로 기록하였습니다.
 
+- [✅ 데이터 CRUD](#-데이터-crud)
+- [✅ 시스템 상태 확인](#-시스템-상태-확인)
+- [✅ 벌크 데이터 파일로 실행하기](#-벌크-데이터-파일로-실행하기)
+- [✅ 명시적 매핑](#-명시적-매핑)
 
-### ✅ 시스템 상태 확인
+<br>
+
+## ✅ 데이터 CRUD
+
+### 🚀 인덱스 CRUD
+
+```shell
+# classes라는 인덱스 조회, ?pretty 옵션을 통해 이쁘게 출력
+$ curl -k -u elastic -XGET https://localhost:9200/classes
+
+# classes라는 인덱스 생성
+$ curl -k -u elastic -XPUT https://localhost:9200/classes
+{"acknowledged":true,"shards_acknowledged":true,"index":"classes"}
+
+# 생성된 인덱스 확인
+$ curl -k -u elastic -XGET https://localhost:9200/classes?pretty
+{
+  "classes" : {
+    "aliases" : { },
+    "mappings" : { },
+    "settings" : {
+      "index" : {
+        "routing" : {
+          "allocation" : {
+            "include" : {
+              "_tier_preference" : "data_content"
+            }
+          }
+        },
+        "number_of_shards" : "1",
+        "provided_name" : "classes",
+        "creation_date" : "1796994326893",
+        "number_of_replicas" : "1",
+        "uuid" : "_mLQvgRnR6aT3wST_i-ybQ",
+        "version" : {
+          "created" : "9033000"
+        }
+      }
+    }
+  }
+}
+
+# 인덱스 지우기
+$ curl -k -u elastic -XDELETE https://localhost:9200/classes
+{"acknowledged":true}
+```
+
+<br>
+
+### 🚀 Document CRUD
+
+#### ✔️ Document 생성
+```shell
+# oneclass.json에 있는 document를 생성한다.
+$ curl -k -u elastic -XPOST https://localhost:9200/classes/_doc/1 \
+> -H 'Content-Type: application/json' \
+> -d @oneclass.json
+Enter host password for user 'elastic':
+{"_index":"classes","_id":"1","_version":1,"result":"created","_shards":{"total":2,"successful":1,"failed":0},"_seq_no":0,"_primary_term":1}
+
+# 생성된 document 조회하기
+$ curl -k -u elastic -XGET https://localhost:9200/classes/_doc/1/?pretty
+{
+  "_index" : "classes",
+  "_id" : "1",
+  "_version" : 1,
+  "_seq_no" : 0,
+  "_primary_term" : 1,
+  "found" : true,
+  "_source" : {
+    "title" : "Machine Learning",
+    "Professor" : "Minsuk Heo",
+    "major" : "Computer Science",
+    "semester" : [
+      "spring",
+      "fall"
+    ],
+    "student_count" : 100,
+    "unit" : 3,
+    "rating" : 5
+  }
+}
+```
+
+> [!IMPORTANT]
+> 만약 문서에서 /classes/class/1 형식을 쓰고 있다면 6.x 이전 기준 자료이다.  
+> `_doc`으로 고정해야한다.  
+
+<br>
+
+#### ✔️ Document 업데이트
+```shell
+# 생성된 document 확인
+$ curl -k -u elastic -XGET https://localhost:9200/classes/_doc/1/?pretty
+Enter host password for user 'elastic':
+{
+  "_index" : "classes",
+  "_id" : "1",
+  "_version" : 1,
+  "_seq_no" : 0,
+  "_primary_term" : 1,
+  "found" : true,
+  "_source" : {
+    "title" : "Machine Learning",
+    "Professor" : "Minsuk Heo",
+    "major" : "Computer Science",
+    "semester" : [
+      "spring",
+      "fall"
+    ],
+    "student_count" : 100,
+    "unit" : 3,
+    "rating" : 5
+  }
+}
+
+# Document 업데이트
+curl -k -u elastic -XPOST "https://localhost:9200/classes/_update/1?pretty" \
+  -H 'Content-Type: application/json' \
+  -d '{"doc": {"unit": 1}}'
+Enter host password for user 'elastic':
+{
+  "_index" : "classes",
+  "_id" : "1",
+  "_version" : 2,
+  "result" : "updated",
+  "_shards" : {
+    "total" : 2,
+    "successful" : 1,
+    "failed" : 0
+  },
+  "_seq_no" : 1,
+  "_primary_term" : 2
+}
+
+# 업데이트 결과
+$ curl -k -u elastic -XGET https://localhost:9200/classes/_doc/1/?pretty
+Enter host password for user 'elastic':
+{
+  "_index" : "classes",
+  "_id" : "1",
+  "_version" : 2,
+  "_seq_no" : 1,
+  "_primary_term" : 2,
+  "found" : true,
+  "_source" : {
+    "title" : "Machine Learning",
+    "Professor" : "Minsuk Heo",
+    "major" : "Computer Science",
+    "semester" : [
+      "spring",
+      "fall"
+    ],
+    "student_count" : 100,
+    "unit" : 1, # 업데이트 확인
+    "rating" : 5
+  }
+}
+```
+
+<br>
+
+> [!NOTE]
+> script를 통해 연산을 통해서도 업데이트를 할 수 있다.  
+> 아래에 예시가 있다.
+
+```shell
+# +=5로 연산
+$ curl -k -u elastic -XPOST https://localhost:9200/classes/_update/1 \
+> -H 'Content-Type: application/json' \
+> -d '{ "script": "ctx._source.unit+=5" }'
+Enter host password for user 'elastic':
+{"_index":"classes","_id":"1","_version":3,"result":"updated","_shards":{"total":2,"successful":1,"failed":0},"_seq_no":2,"_primary_term":2}
+
+$ curl -k -u elastic -XGET https://localhost:9200/classes/_doc/1/?pretty
+Enter host password for user 'elastic':
+{
+  "_index" : "classes",
+  "_id" : "1",
+  "_version" : 3,
+  "_seq_no" : 2,
+  "_primary_term" : 2,
+  "found" : true,
+  "_source" : {
+    "title" : "Machine Learning",
+    "Professor" : "Minsuk Heo",
+    "major" : "Computer Science",
+    "semester" : [
+      "spring",
+      "fall"
+    ],
+    "student_count" : 100,
+    "unit" : 6, # +5가 됨
+    "rating" : 5
+  }
+}
+
+```
+
+<br>
+
+## ✅ 시스템 상태 확인
 Kibana 콘솔 창에서 `GET _cat/indices?v` 를 입력하면 현재 클러스터에서의 인덱스들 상태를 확인할 수 있다.  
 파라미터는 다음과 같다.
 - v: 컬럼 헤더 확인
@@ -12,8 +217,16 @@ Kibana 콘솔 창에서 `GET _cat/indices?v` 를 입력하면 현재 클러스�
 <br>
 
 Terminal 창에서도 `curl` 명령어를 통해 호출할 수 있다.  
-```text
+```shell
 curl -kX GET "https://localhost:9200/_cat/indices?v" -u elastic:???
+```
+
+> [!WARNING]
+> 하지만 위의 방법은 셀 히스토리에 비밀번호가 남으므로 주의해야 한다.  
+> 대신 아래의 커맨드를 사용하는 것이 좋다.
+
+```shell
+curl -k -u elastic -XGET "https://localhost:9200/_cat/indices?v"
 ```
 
 <br>
@@ -25,7 +238,7 @@ curl -kX GET "https://localhost:9200/_cat/indices?v" -u elastic:???
 
 <br>
 
-### ✅ 벌크 데이터 파일로 실행하기
+## ✅ 벌크 데이터 파일로 실행하기
 원하는 경로에서 파일을 생성한다.
 ```text
 # example 디렉터리 생성 및 이동
@@ -78,7 +291,81 @@ curl -kH "Content-Type: application/x-ndjson" -XPOST https://localhost:9200/_bul
 
 <br>
 
-### ✅ 명시적 매핑
+> [!NOTE]
+> 두 번째 실습이다.  
+> 여기서는 패스워드가 스크립트 히스토리에 안 남기는 버전으로 커맨드를 작성하였다.
+
+```shell
+# classes.json에 적힌 json 파일을 읽어 document들 생성
+$ curl -k -u elastic -XPOST https://localhost:9200/_bulk?pretty --data-binary @classes.json \
+> -H 'Content-Type: application/json'
+Enter host password for user 'elastic':
+{
+  "errors" : false,
+  "took" : 0,
+  "items" : [
+    {
+      "index" : {
+        "_index" : "classes",
+        "_id" : "1",
+        "_version" : 4,
+        "result" : "updated",
+        "_shards" : {
+          "total" : 2,
+          "successful" : 1,
+          "failed" : 0
+        },
+        "_seq_no" : 3,
+        "_primary_term" : 2,
+        "status" : 200
+      }
+    },
+    {
+      "index" : {
+        "_index" : "classes",
+        "_id" : "2",
+        "_version" : 1,
+        "result" : "created",
+        "_shards" : {
+          "total" : 2,
+          "successful" : 1,
+          "failed" : 0
+        },
+        "_seq_no" : 4,
+        "_primary_term" : 2,
+        "status" : 201
+      }
+    }
+  ]
+}
+
+# 하나만 조회
+$ curl -k -u elastic -XGET https://localhost:9200/classes/_doc/2/?pretty
+Enter host password for user 'elastic':
+{
+  "_index" : "classes",
+  "_id" : "2",
+  "_version" : 1,
+  "_seq_no" : 4,
+  "_primary_term" : 2,
+  "found" : true,
+  "_source" : {
+    "title" : "Network",
+    "Professor" : "Minsuk Heo",
+    "major" : "Computer Science",
+    "semester" : [
+      "fall"
+    ],
+    "student_count" : 50,
+    "unit" : 3,
+    "rating" : 4
+  }
+}
+```
+
+<br>
+
+## ✅ 명시적 매핑
 직접 매핑을 지정하여 인덱스 생성
 ```shell
 # index3를 만들면서 직접 매핑
@@ -211,5 +498,197 @@ GET index3/_mapping
 
 <br>
 
+### ✔️ 두 번째 실습
+
+파일명: `classRating_mapping.json`
+```json
+{
+  "properties": {
+    "title": {"type": "text"}, 
+    "professor": {"type": "keyword"}, 
+    "major": {"type": "keyword"}, 
+    "semester": {"type": "keyword"}, 
+    "student_count": {"type": "integer"}, 
+    "unit": {"type": "integer"}, 
+    "rating": {"type": "integer"}, 
+    "submit_date": {"type": "date", "format": "yyyy-MM-dd"}, 
+    "school_location": {"type": "geo_point"}
+  }
+}
+```
+
+````shell
+# 기존에 이미 있던 classes 인덱스 삭제
+$ curl -k -u elastic -XDELETE https://localhost:9200/classes
+
+# 단순 PUT
+$ curl -k -u elastic -XPUT https://localhost:9200/classes
+
+# 인덱스 생성 결과 확인. mappings는 비어있다.
+$ curl -k -u elastic -XGET https://localhost:9200/classes?pretty
+Enter host password for user 'elastic':
+{
+  "classes" : {
+    "aliases" : { },
+    "mappings" : { },
+    "settings" : {
+      "index" : {
+        "routing" : {
+          "allocation" : {
+            "include" : {
+              "_tier_preference" : "data_content"
+            }
+          }
+        },
+        "number_of_shards" : "1",
+        "provided_name" : "classes",
+        "creation_date" : "1797804966309",
+        "number_of_replicas" : "1",
+        "uuid" : "buYXO9FQQxKBiBEmbABc4w",
+        "version" : {
+          "created" : "9033000"
+        }
+      }
+    }
+  }
+}
+
+# 파일을 읽어서 매핑 생성
+$ curl -k -u elastic -XPUT https://localhost:9200/classes/_mapping -d @classRating_mapping.json -H "Content-Type: application/json"
+Enter host password for user 'elastic':
+{"acknowledged":true}
+
+# 매핑 생성 확인
+$ curl -k -u elastic -XGET https://localhost:9200/classes?pretty
+Enter host password for user 'elastic':
+{
+  "classes" : {
+    "aliases" : { },
+    "mappings" : {
+      "properties" : {
+        "major" : {
+          "type" : "keyword"
+        },
+        "professor" : {
+          "type" : "keyword"
+        },
+        "rating" : {
+          "type" : "integer"
+        },
+        "school_location" : {
+          "type" : "geo_point"
+        },
+        "semester" : {
+          "type" : "keyword"
+        },
+        "student_count" : {
+          "type" : "integer"
+        },
+        "submit_date" : {
+          "type" : "date",
+          "format" : "yyyy-MM-dd"
+        },
+        "title" : {
+          "type" : "text"
+        },
+        "unit" : {
+          "type" : "integer"
+        }
+      }
+    },
+    "settings" : {
+      "index" : {
+        "routing" : {
+          "allocation" : {
+            "include" : {
+              "_tier_preference" : "data_content"
+            }
+          }
+        },
+        "number_of_shards" : "1",
+        "provided_name" : "classes",
+        "creation_date" : "1797804966309",
+        "number_of_replicas" : "1",
+        "uuid" : "buYXO9FQQxKBiBEmbABc4w",
+        "version" : {
+          "created" : "9033000"
+        }
+      }
+    }
+  }
+}
+
+# 여러 개의 도큐먼트 벌크 생성
+$ curl -k -u elastic -XPOST https://localhost:9200/_bulk?pretty --data-binary @classes.json \
+> -H 'Content-Type: application/json'
+Enter host password for user 'elastic':
+{
+  "errors" : false,
+  "took" : 0,
+  "items" : [
+    {
+      "index" : {
+        "_index" : "classes",
+        "_id" : "1",
+        "_version" : 1,
+        "result" : "created",
+        "_shards" : {
+          "total" : 2,
+          "successful" : 1,
+          "failed" : 0
+        },
+        "_seq_no" : 0,
+        "_primary_term" : 2,
+        "status" : 201
+      }
+    },
+    {
+      "index" : {
+        "_index" : "classes",
+        "_id" : "2",
+        "_version" : 1,
+        "result" : "created",
+        "_shards" : {
+          "total" : 2,
+          "successful" : 1,
+          "failed" : 0
+        },
+        "_seq_no" : 1,
+        "_primary_term" : 2,
+        "status" : 201
+      }
+    }
+  ]
+}
+
+# 도큐먼트 생성 확인
+$ curl -k -u elastic https://localhost:9200/classes/_doc/1?pretty
+Enter host password for user 'elastic':
+{
+  "_index" : "classes",
+  "_id" : "1",
+  "_version" : 1,
+  "_seq_no" : 0,
+  "_primary_term" : 2,
+  "found" : true,
+  "_source" : {
+    "title" : "Machine Learning",
+    "Professor" : "Minsuk Heo",
+    "major" : "Computer Science",
+    "semester" : [
+      "spring",
+      "fall"
+    ],
+    "student_count" : 100,
+    "unit" : 3,
+    "rating" : 5
+  }
+}
+````
+
+
+<br>
+
 **참고 자료**  
-[엘라스틱 스택 개발부터 운영까지](https://product.kyobobook.co.kr/detail/S000001932755)
+- [엘라스틱 스택 개발부터 운영까지](https://product.kyobobook.co.kr/detail/S000001932755)
+- [ELK 스택 (ElasticSearch, Logstash, Kibana) 으로 데이터 분석](https://biz.inflearn.com/course/elk-%EC%8A%A4%ED%83%9D-%EB%8D%B0%EC%9D%B4%ED%84%B0-%EB%B6%84%EC%84%9D/dashboard?cid=37069)
