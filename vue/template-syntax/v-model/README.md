@@ -7,6 +7,7 @@
 
     <p>{{ inputSomething }}</p>
     <input :value="inputSomething" @input="whenInput">
+    <!-- :value="inputSomething"이 없으면 데이터가 외부에서 바뀔 때 input 화면이 그대로다.(초기화 버튼이 있는 상황이라든지) -->
     ```
 - `v-model`을 사용하면 다음과 같다.
     ```vue
