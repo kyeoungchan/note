@@ -1,8 +1,11 @@
-# Router
-## Routing
+# 🧑🏻‍💻 Router
+## ✅ Routing
 - 네트워크에서 경로를 선택하는 프로세스다.
 - Vue에서 다른 페이지 간의 전환과 경로를 선택하고 관리할 수 있도록 하는 기술을 뜻한다.
-## Vue에서 Router 사용하기
+
+<br>
+
+## ✅ Vue에서 Router 사용하기
 프로젝트 구조상
 1. App.vue에서의 구조가 변한다.
 ```vue
@@ -48,7 +51,9 @@ App.vue
 <RouterLink to="/board">게시판</RouterLink>
 ```
 
-### Named Routes
+<br>
+
+### 🚀 Named Routes
 위의 코드처럼 링크로 연결하는 대신 name attribute로 경로를 지정한다.
 
 App.vue
@@ -60,7 +65,9 @@ import BoardView from '@/views/BoardView.vue'
 <RouterLink :to="{ name: 'board' }">게시판</RouterLink>
 ```
 
-### 매개변수를 활용하여 동적으로 경로 지정하기
+<br>
+
+### 🚀 매개변수를 활용하여 동적으로 경로 지정하기
 index.js
 ```vue
 import UserView from '@/views/UserView.vue'
@@ -84,6 +91,7 @@ UserView.vue
 </template>
 ```
 요즘에는 아래와 같이 Composition API 방식으로 작성하는 것을 권장한다.
+
 UserView.vue
 ```vue
 import { ref } from 'vue'
@@ -99,7 +107,9 @@ const userId = ref(route.params.id)
 </template>
 ```
 
-## 프로그래밍 방식의 navigation
+<br>
+
+## ✅ 프로그래밍 방식의 navigation
 1. 다른 위치로 이동하기 : `router.push()`
 
 ```vue
@@ -115,7 +125,9 @@ const toHome = () => router.push({ name: 'home' })
 <button @click="toHome">홈으로</button>
 ```
 
-### router.push 호출하는 다양한 방법
+<br>
+
+### 🚀 router.push 호출하는 다양한 방법
 ```vue
 router.push('/my-path')
 
@@ -125,12 +137,17 @@ router.push({ name: 'myName', params: { param1: 'hello' } })
 
 router.push({ name: 'myName', query: { param2: 'hello2' } })
 ```
+
+<br>
+
 2. 현재 위치 바꾸기 : `router.replace()`
 - push()와 거의 동일하다.
 - 다만 stack에 새로운 항목을 push하지 않고 바로 url을 이동시키기 때문에 뒤로가기를 사용할 수 없게 이동시키는 방법이다.
 
-## Navigation Guard
-### Globally 전역 가드
+<br>
+
+## ✅ Navigation Guard
+### 🚀 Globally 전역 가드
 - 애플리케이션 전역에서 동작시킬 때 사용한다.
 - index.js에서 정의한다.
 - `router.beforeEach()`: 다른 URL로 이동하기 직전에 실행되는 함수다.
@@ -143,8 +160,23 @@ router.beforeEach((to, from) => {
 - to: 이동할 URL 정보가 담긴 Route 객체다.
 - from: 현재 URL 정보가 담긴 Route 객체다.
 - `return false`: 다른 URL로의 이동을 취소한다.
-- `return { name: 'Hello' }`: 해당 Route를 호출하고, return이 없다면 `to` 객체의 Route로 이동한다. 
-### Per-route 라우터 가드
+- `return { name: 'Hello' }`: 해당 Route를 호출하고, return이 없다면 `to` 객체의 Route로 이동한다.
+
+```js
+// 로그인 체크 예시
+router.beforeEach((to, from) => {
+    const isLoggedIn = false
+
+    if (!isLoggedIn) {
+        return { name: 'Login' }  // 로그인 페이지로 강제 리다이렉트
+    }
+    // return 없으면 원래 가려던 to로 이동
+})
+```
+
+<br>
+
+### 🚀 Per-route 라우터 가드
 - 특정 route에서만 동작시킬 때 사용한다.
 - index.js의 각 routes에서 정의한다.
 - `router.beforeEnter()`: 다른 Route에서 들어올 때만 실행된다. (자신에서 자신으로는 파라미터나 쿼리가 바뀌어서 다시 호출되든 상관없다.)
@@ -155,12 +187,11 @@ router.beforeEach((to, from) => {
    name: 'member',
    beforeEnter: (to, from) => {
      // ...
-    return
-    false
+    return false
    }
 }
 ```
-### In-component 컴포넌트 가드
+### 🚀 In-component 컴포넌트 가드
 - 특정 컴포넌트 내에서만 동작시킬 때 사용한다.
 - 해당 컴포넌트의 Script에서 정의한다.
 - `onBeforeRouteLeave()`: 현재 Route에서 다른 Route로 이동하기 전에 실행된다.
